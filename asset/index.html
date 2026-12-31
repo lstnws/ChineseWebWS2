@@ -54,15 +54,14 @@
       width: clamp(18px, 2vw, 28px);
       aspect-ratio: 4 / 9;
       background-image: var(--sprite);
-      background-position: 0 0;
-      background-size: 400% 100%;
+      background-position: center;
+      background-size: contain;
+      background-repeat: no-repeat;
       mix-blend-mode: multiply;
       transform: translate(-50%, -88%);
       transition: left .2s ease, top .2s ease;
-      animation: walk-cycle .72s steps(4, end) infinite;
     }
     .pawn.face-left { transform: translate(-50%, -88%) scaleX(-1); }
-    @keyframes walk-cycle { to { background-position: 100% 0; } }
 
     .board-legend { padding: 12px 16px 15px; color: var(--muted); font-size: .78rem; }
 
@@ -190,8 +189,8 @@
       const FINISH = 37;
       const START = { x: 77, y: 75 };
       const CHARACTERS = [
-        { name: "Girl", sprite: "girl_side_view_walking.jpg" },
-        { name: "Boy", sprite: "boy_side_view_walking.jpg" }
+        { name: "Girl", sprite: "girl_side_view_walking.gif" },
+        { name: "Boy", sprite: "boy_side_view_walking.gif" }
       ];
       const SPACES = [
         null,
