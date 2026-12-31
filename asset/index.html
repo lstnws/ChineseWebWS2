@@ -1,1 +1,462 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#101c42">
+  <link rel="icon" href="data:,">
+  <title>Space Race — Snakes &amp; Ladders</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      font-family: "Trebuchet MS", "Segoe UI", sans-serif;
+      background: #101735;
+      color: #f8f5e9;
+      font-synthesis: none;
+      --gold: #ffd76b;
+      --muted: #b9c5e2;
+      --panel: rgba(22, 37, 76, .88);
+    }
 
+    * { box-sizing: border-box; }
+
+    body {
+      min-width: 320px;
+      min-height: 100vh;
+      margin: 0;
+      background:
+        radial-gradient(ellipse at 12% 8%, rgba(59, 107, 165, .32), transparent 36rem),
+        radial-gradient(ellipse at 94% 87%, rgba(114, 64, 152, .2), transparent 34rem),
+        #101735;
+    }
+
+    button, select { font: inherit; }
+    button:focus-visible, select:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
+
+    .page { width: min(1500px, 100%); margin: 0 auto; padding: 24px clamp(14px, 3vw, 44px) 36px; }
+    header { display: flex; align-items: center; justify-content: space-between; gap: 18px; margin-bottom: 20px; }
+    .brand { display: flex; align-items: center; gap: 13px; }
+    .brand-icon { display: grid; width: 46px; height: 46px; place-items: center; border: 1px solid #6076a6; border-radius: 15px; background: #243967; font-size: 25px; }
+    h1 { margin: 0; color: var(--gold); font-size: clamp(1.25rem, 3vw, 2rem); letter-spacing: .04em; }
+    .subtitle { margin: 3px 0 0; color: var(--muted); font-size: .9rem; }
+    .top-note { color: var(--muted); font-size: .86rem; }
+
+    .layout { display: grid; grid-template-columns: minmax(0, 1fr) 300px; gap: 20px; align-items: start; }
+    .board-card, .side-card { overflow: hidden; border: 1px solid rgba(156, 181, 230, .24); border-radius: 20px; background: var(--panel); box-shadow: 0 20px 60px rgba(0, 0, 0, .24); }
+    .board-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 14px 18px; }
+    .board-head strong { font-size: .95rem; }
+    .turn-label { color: var(--muted); font-size: .83rem; }
+    .board-wrap { position: relative; width: 100%; overflow: hidden; background: #143454; aspect-ratio: 1190 / 793; }
+    .board-image { display: block; width: 100%; height: 100%; object-fit: fill; }
+    .route-overlay { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+    .route-overlay path { fill: none; stroke-linecap: round; stroke-width: 8; opacity: .77; }
+    .route-overlay .ladder-line { stroke: #62ecaa; }
+    .route-overlay .snake-line { stroke: #ff6d77; stroke-dasharray: 3 13; }
+    .route-marker {
+      position: absolute;
+      z-index: 2;
+      display: grid;
+      width: clamp(19px, 2.5vw, 29px);
+      height: clamp(19px, 2.5vw, 29px);
+      place-items: center;
+      border: 2px solid #fff;
+      border-radius: 50%;
+      color: #17213e;
+      font-size: clamp(11px, 1.5vw, 16px);
+      font-weight: 900;
+      transform: translate(-50%, -50%);
+      box-shadow: 0 2px 6px #10203f;
+    }
+    .route-marker.ladder { background: #72f0b3; }
+    .route-marker.snake { background: #ff8389; }
+    .pawn {
+      position: absolute;
+      z-index: 3;
+      display: grid;
+      width: clamp(19px, 2.6vw, 31px);
+      height: clamp(19px, 2.6vw, 31px);
+      place-items: center;
+      border: 2px solid #fff;
+      border-radius: 50% 50% 48% 48%;
+      color: #101735;
+      font-size: clamp(10px, 1.4vw, 15px);
+      font-weight: 900;
+      transform: translate(-50%, -50%);
+      box-shadow: 0 3px 7px #111a31;
+      transition: left .4s ease, top .4s ease;
+    }
+    .pawn.start { left: 77%; top: 75%; }
+
+    .board-legend { display: flex; flex-wrap: wrap; gap: 12px 20px; padding: 12px 16px 15px; color: var(--muted); font-size: .78rem; }
+    .legend-item { display: inline-flex; align-items: center; gap: 7px; }
+    .legend-dot { display: inline-grid; width: 19px; height: 19px; place-items: center; border-radius: 50%; color: #17213e; font-size: 12px; font-weight: 900; }
+    .ladder-dot { background: #72f0b3; }
+    .snake-dot { background: #ff8389; }
+
+    aside { display: grid; gap: 14px; }
+    .side-card { padding: 18px; }
+    .side-card h2 { margin: 0 0 13px; color: var(--gold); font-size: 1rem; }
+    .setup-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; color: var(--muted); font-size: .88rem; }
+    select { padding: 8px 30px 8px 10px; border: 1px solid #6379a5; border-radius: 9px; background: #192c56; color: #fff; }
+    .player-list { display: grid; gap: 9px; margin: 15px 0 0; padding: 0; list-style: none; }
+    .player-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 9px 10px; border: 1px solid transparent; border-radius: 11px; color: var(--muted); font-size: .87rem; }
+    .player-row.active { border-color: rgba(255, 215, 107, .55); background: rgba(255, 215, 107, .1); color: #fff; }
+    .player-name { display: flex; align-items: center; gap: 9px; }
+    .player-color { width: 13px; height: 13px; border: 2px solid #fff; border-radius: 50%; }
+    .player-position { font-size: .78rem; }
+    .dice-box { display: grid; grid-template-columns: 64px 1fr; align-items: center; gap: 13px; margin: 17px 0; }
+    .die { display: grid; width: 64px; height: 64px; place-items: center; border: 2px solid #f2d98d; border-radius: 16px; background: linear-gradient(145deg, #fffdf0, #e7e0cb); color: #202c49; font-size: 2.6rem; line-height: 1; box-shadow: 0 5px 0 #9b8c65; }
+    .die.rolling { animation: wobble .15s linear infinite alternate; }
+    @keyframes wobble { to { transform: rotate(9deg) scale(.94); } }
+    .status { min-height: 42px; color: var(--muted); font-size: .86rem; line-height: 1.45; }
+    .action-row { display: grid; grid-template-columns: 1fr auto; gap: 9px; }
+    .primary, .secondary { min-height: 44px; border: 0; border-radius: 11px; cursor: pointer; font-weight: 800; }
+    .primary { padding: 0 15px; background: linear-gradient(135deg, #ffe28a, #ffbb53); color: #362547; box-shadow: 0 4px 0 #bd7837; }
+    .primary:hover:not(:disabled) { filter: brightness(1.07); transform: translateY(-1px); }
+    .primary:disabled { cursor: not-allowed; opacity: .52; }
+    .secondary { padding: 0 12px; border: 1px solid #647ba8; background: #1d315e; color: #e8edfb; }
+    .secondary:hover { background: #2a4274; }
+    .route-list { display: grid; gap: 9px; color: var(--muted); font-size: .82rem; }
+    .route-row { display: flex; align-items: center; gap: 8px; }
+    .route-tag { min-width: 58px; color: #f7f4e9; font-weight: 700; }
+    .rules-note { margin: 13px 0 0; color: #aab8d8; font-size: .76rem; line-height: 1.5; }
+    .visually-hidden { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }
+    .win-message { color: var(--gold); font-weight: 800; }
+
+    @media (max-width: 900px) {
+      .layout { grid-template-columns: minmax(0, 1fr) 265px; gap: 14px; }
+      .side-card { padding: 15px; }
+    }
+    @media (max-width: 720px) {
+      .page { padding-top: 14px; }
+      .top-note { display: none; }
+      .layout { grid-template-columns: 1fr; }
+      aside { grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; }
+      .rules-card { grid-column: 1 / -1; }
+    }
+    @media (max-width: 460px) {
+      header { margin-bottom: 13px; }
+      .brand-icon { width: 39px; height: 39px; border-radius: 12px; }
+      .subtitle { font-size: .78rem; }
+      .board-head { padding: 11px 12px; }
+      .board-legend { gap: 8px 13px; font-size: .7rem; }
+      aside { grid-template-columns: 1fr; }
+      .rules-card { grid-column: auto; }
+      .side-card { padding: 16px; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { scroll-behavior: auto !important; animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
+    }
+  </style>
+</head>
+<body>
+  <main class="page">
+    <header>
+      <div class="brand">
+        <div class="brand-icon" aria-hidden="true">🚀</div>
+        <div>
+          <h1>SPACE RACE</h1>
+          <p class="subtitle">A cosmic game of Snakes &amp; Ladders</p>
+        </div>
+      </div>
+      <div class="top-note">Roll the dice. Race to the finish. Watch out for space snakes!</div>
+    </header>
+
+    <div class="layout">
+      <section class="board-card" aria-label="Game board">
+        <div class="board-head">
+          <strong>Mission board</strong>
+          <span class="turn-label" id="turnLabel">Choose your crew and roll!</span>
+        </div>
+        <div class="board-wrap" id="board">
+          <img class="board-image" src="game_board.jpg" alt="Space Race board with a winding numbered path from 1 to 37">
+          <svg class="route-overlay" viewBox="0 0 1190 793" preserveAspectRatio="none" aria-hidden="true">
+            <defs>
+              <marker id="arrow-up" markerWidth="8" markerHeight="8" refX="6" refY="4" orient="auto">
+                <path d="M0 0 L8 4 L0 8 Z" fill="#62ecaa"></path>
+              </marker>
+              <marker id="arrow-down" markerWidth="8" markerHeight="8" refX="6" refY="4" orient="auto">
+                <path d="M0 0 L8 4 L0 8 Z" fill="#ff6d77"></path>
+              </marker>
+            </defs>
+            <g id="routePaths"></g>
+          </svg>
+          <div id="routeMarkers"></div>
+          <div id="pawns"></div>
+        </div>
+        <div class="board-legend" aria-label="Board legend">
+          <span class="legend-item"><span class="legend-dot ladder-dot">↑</span> Rocket boost</span>
+          <span class="legend-item"><span class="legend-dot snake-dot">↓</span> Space snake</span>
+          <span class="legend-item">Land exactly on 37 to win</span>
+        </div>
+      </section>
+
+      <aside>
+        <section class="side-card">
+          <h2>Your crew</h2>
+          <label class="setup-row" for="playerCount">
+            <span>Number of players</span>
+            <select id="playerCount" aria-label="Number of players">
+              <option value="2">2 players</option>
+              <option value="3">3 players</option>
+              <option value="4">4 players</option>
+            </select>
+          </label>
+          <ul class="player-list" id="playerList"></ul>
+        </section>
+
+        <section class="side-card">
+          <h2>Mission control</h2>
+          <div class="dice-box">
+            <div class="die" id="die" aria-label="Dice shows 1">⚀</div>
+            <div class="status" id="status" role="status" aria-live="polite">Choose your crew, then roll to launch!</div>
+          </div>
+          <div class="action-row">
+            <button class="primary" id="rollButton" type="button">Roll to launch</button>
+            <button class="secondary" id="newGameButton" type="button" aria-label="Start a new game">New game</button>
+          </div>
+        </section>
+
+        <section class="side-card rules-card">
+          <h2>Cosmic shortcuts</h2>
+          <div class="route-list" id="routeList"></div>
+          <p class="rules-note">Land on a rocket to blast forward; land on a space snake to slide back. You need an exact roll to reach 37.</p>
+        </section>
+      </aside>
+    </div>
+    <p class="visually-hidden" id="announcement" aria-live="assertive"></p>
+  </main>
+
+  <script>
+    (() => {
+      "use strict";
+
+      const FINISH = 37;
+      const START = { x: 77, y: 75 };
+      const SPACES = [
+        null,
+        { x: 69, y: 72 }, { x: 63, y: 73 }, { x: 59, y: 77 }, { x: 55, y: 81 },
+        { x: 50, y: 85 }, { x: 45, y: 81 }, { x: 44, y: 75 }, { x: 46, y: 68 },
+        { x: 53, y: 65 }, { x: 59, y: 65 }, { x: 64, y: 65 }, { x: 69, y: 60 },
+        { x: 73, y: 54 }, { x: 70, y: 47 }, { x: 64, y: 43 }, { x: 59, y: 44 },
+        { x: 54, y: 49 }, { x: 49, y: 57 }, { x: 43, y: 65 }, { x: 38, y: 68 },
+        { x: 32, y: 67 }, { x: 27, y: 64 }, { x: 25, y: 57 }, { x: 27, y: 49 },
+        { x: 31, y: 43 }, { x: 38, y: 43 }, { x: 44, y: 43 }, { x: 50, y: 43 },
+        { x: 56, y: 40 }, { x: 57, y: 33 }, { x: 56, y: 26 }, { x: 51, y: 21 },
+        { x: 45, y: 24 }, { x: 40, y: 30 }, { x: 35, y: 34 }, { x: 30, y: 33 },
+        { x: 25, y: 29 }
+      ];
+      const BOOSTS = new Map([[3, 11], [8, 16], [15, 23], [22, 29]]);
+      const SNAKES = new Map([[14, 6], [19, 9], [27, 18], [34, 25]]);
+      const COLORS = ["#ffda65", "#5ce0d0", "#ff758a", "#b58cff"];
+      const DICE = ["⚀", "⚁", "⚂", "⚃", "⚄", "⚅"];
+
+      const playerCount = document.querySelector("#playerCount");
+      const playerList = document.querySelector("#playerList");
+      const board = document.querySelector("#board");
+      const pawns = document.querySelector("#pawns");
+      const markers = document.querySelector("#routeMarkers");
+      const routePaths = document.querySelector("#routePaths");
+      const routeList = document.querySelector("#routeList");
+      const die = document.querySelector("#die");
+      const status = document.querySelector("#status");
+      const turnLabel = document.querySelector("#turnLabel");
+      const rollButton = document.querySelector("#rollButton");
+      const newGameButton = document.querySelector("#newGameButton");
+      const announcement = document.querySelector("#announcement");
+      let players = [];
+      let currentPlayer = 0;
+      let busy = false;
+      let gameOver = false;
+      let timer;
+
+      const spacePoint = (space) => space === 0 ? START : SPACES[space];
+      const setStatus = (message, announce = false) => {
+        status.textContent = message;
+        if (announce) announcement.textContent = message;
+      };
+
+      function renderRoutes() {
+        routeList.replaceChildren();
+        markers.replaceChildren();
+        routePaths.replaceChildren();
+
+        for (const [from, to] of BOOSTS) addRoute("ladder", from, to, "↑");
+        for (const [from, to] of SNAKES) addRoute("snake", from, to, "↓");
+      }
+
+      function addRoute(kind, from, to, symbol) {
+        const start = SPACES[from];
+        const end = SPACES[to];
+        const sx = start.x * 11.9;
+        const sy = start.y * 7.93;
+        const ex = end.x * 11.9;
+        const ey = end.y * 7.93;
+        const bend = kind === "ladder" ? -25 : 25;
+        const mx = (sx + ex) / 2 + bend;
+        const my = (sy + ey) / 2 - bend;
+        const path = document.createElementNS("http://www.w3.org/2000/svg", "path");
+        path.setAttribute("d", `M ${sx} ${sy} Q ${mx} ${my} ${ex} ${ey}`);
+        path.setAttribute("class", `${kind}-line`);
+        path.setAttribute("marker-end", `url(#arrow-${kind === "ladder" ? "up" : "down"})`);
+        routePaths.append(path);
+
+        const marker = document.createElement("span");
+        marker.className = `route-marker ${kind}`;
+        marker.textContent = symbol;
+        marker.setAttribute("aria-label", `${kind === "ladder" ? "Rocket boost" : "Space snake"} on space ${from} to ${to}`);
+        marker.style.left = `${start.x}%`;
+        marker.style.top = `${start.y}%`;
+        markers.append(marker);
+
+        const row = document.createElement("div");
+        row.className = "route-row";
+        const tag = document.createElement("span");
+        tag.className = "route-tag";
+        tag.textContent = `${symbol} ${from} → ${to}`;
+        const description = document.createElement("span");
+        description.textContent = kind === "ladder" ? "Rocket boost" : "Space snake";
+        row.append(tag, description);
+        routeList.append(row);
+      }
+
+      function renderPlayers() {
+        playerList.replaceChildren();
+        pawns.replaceChildren();
+        players.forEach((player, index) => {
+          const row = document.createElement("li");
+          row.className = `player-row${index === currentPlayer && !gameOver ? " active" : ""}`;
+          const name = document.createElement("span");
+          name.className = "player-name";
+          const color = document.createElement("span");
+          color.className = "player-color";
+          color.style.backgroundColor = player.color;
+          const label = document.createElement("span");
+          label.textContent = player.name;
+          name.append(color, label);
+          const position = document.createElement("span");
+          position.className = "player-position";
+          position.textContent = player.position === 0 ? "At launch" : `${player.position} / ${FINISH}`;
+          row.append(name, position);
+          playerList.append(row);
+
+          const pawn = document.createElement("span");
+          pawn.className = `pawn${player.position === 0 ? " start" : ""}`;
+          pawn.textContent = String(index + 1);
+          pawn.style.backgroundColor = player.color;
+          pawn.setAttribute("aria-label", `${player.name} on ${player.position === 0 ? "start" : `space ${player.position}`}`);
+          const point = spacePoint(player.position);
+          const offset = (index - (players.length - 1) / 2) * 1.2;
+          pawn.style.left = `${point.x + offset}%`;
+          pawn.style.top = `${point.y + offset}%`;
+          pawns.append(pawn);
+        });
+
+        turnLabel.textContent = gameOver ? "Mission complete!" : `${players[currentPlayer]?.name ?? "Player 1"}'s turn`;
+        rollButton.disabled = busy || gameOver;
+        rollButton.textContent = "Roll to launch";
+        playerCount.disabled = busy;
+      }
+
+      function newGame() {
+        clearTimeout(timer);
+        status.classList.remove("win-message");
+        busy = false;
+        gameOver = false;
+        currentPlayer = 0;
+        const count = Number(playerCount.value);
+        players = Array.from({ length: count }, (_, index) => ({
+          name: `Player ${index + 1}`,
+          color: COLORS[index],
+          position: 0
+        }));
+        die.textContent = DICE[0];
+        die.setAttribute("aria-label", "Dice shows 1");
+        setStatus("Choose your crew, then roll to launch!");
+        renderPlayers();
+      }
+
+      function finishTurn(message) {
+        setStatus(message, true);
+        if (gameOver) return;
+        currentPlayer = (currentPlayer + 1) % players.length;
+        renderPlayers();
+      }
+
+      function roll() {
+        if (busy || gameOver) return;
+        busy = true;
+        renderPlayers();
+        rollButton.textContent = "Rolling…";
+        die.classList.add("rolling");
+
+        let ticks = 0;
+        const animate = () => {
+          const value = Math.floor(Math.random() * 6);
+          die.textContent = DICE[value];
+          die.setAttribute("aria-label", `Dice shows ${value + 1}`);
+          ticks += 1;
+          if (ticks < 9) {
+            timer = setTimeout(animate, 70 + ticks * 12);
+            return;
+          }
+          die.classList.remove("rolling");
+          resolveRoll(value + 1);
+        };
+        animate();
+      }
+
+      function resolveRoll(rollValue) {
+        const player = players[currentPlayer];
+        const target = player.position + rollValue;
+        if (target > FINISH) {
+          busy = false;
+          rollButton.textContent = "Roll again";
+          finishTurn(`${player.name} rolled ${rollValue} — needs an exact roll, so stays at ${player.position || "start"}.`);
+          return;
+        }
+
+        player.position = target;
+        renderPlayers();
+        rollButton.textContent = "Roll again";
+        if (target === FINISH) {
+          gameOver = true;
+          busy = false;
+          renderPlayers();
+          setStatus(`${player.name} reaches the finish and wins the Space Race!`, true);
+          status.classList.add("win-message");
+          return;
+        }
+
+        const boost = BOOSTS.get(target);
+        const snake = SNAKES.get(target);
+        if (boost || snake) {
+          const destination = boost ?? snake;
+          setStatus(`${player.name} rolled ${rollValue} and landed on ${target}…`);
+          timer = setTimeout(() => {
+            player.position = destination;
+            busy = false;
+            renderPlayers();
+            finishTurn(boost
+              ? `Rocket boost! ${player.name} zooms from ${target} to ${destination}.`
+              : `Space snake! ${player.name} slides from ${target} back to ${destination}.`);
+          }, 550);
+          return;
+        }
+
+        busy = false;
+        finishTurn(`${player.name} rolled ${rollValue} and landed on space ${target}.`);
+      }
+
+      playerCount.addEventListener("change", newGame);
+      rollButton.addEventListener("click", roll);
+      newGameButton.addEventListener("click", () => {
+        status.classList.remove("win-message");
+        newGame();
+      });
+      renderRoutes();
+      newGame();
+    })();
+  </script>
+</body>
+</html>
